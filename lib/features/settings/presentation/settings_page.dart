@@ -88,6 +88,26 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     if (mounted) showSnack(context, l.t('set_saved'));
   }
 
+  Widget _notifSwitch(String title, bool value, AppSettings Function(bool) next) {
+    final l = L.of(context);
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(title),
+      value: value,
+      onChanged: (v) async {
+        final svc = ref.read(notificationServiceProvider);
+        if (v) {
+          final ok = await svc.requestPermission();
+          if (!ok) {
+            if (mounted) showSnack(context, l.t('set_notif_denied'));
+            return;
+          }
+        }
+        await ref.read(settingsProvider.notifier).update(next(v));
+      },
+    );
+  }
+
   @override
   void dispose() {
     for (final c in [_name, _flat, _cur, _target, ..._tierLimit, ..._tierPrice]) {
@@ -200,7 +220,23 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             value: s.demoMode,
             onChanged: (v) => n.update(s.copyWith(demoMode: v)),
           ),
+          h(l.t('set_notif')),
           Text(l.t('set_notif_note'), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.grey)),
+          _notifSwitch(l.t('set_notif_daily'), s.notifDaily, (v) => s.copyWith(notifDaily: v)),
+          if (s.notifDaily)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.schedule_rounded),
+              title: Text(l.t('set_notif_time')),
+              trailing: Text(TimeOfDay(hour: s.notifHour, minute: s.notifMinute).format(context)),
+              onTap: () async {
+                final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: s.notifHour, minute: s.notifMinute));
+                if (t != null) n.update(s.copyWith(notifHour: t.hour, notifMinute: t.minute));
+              },
+            ),
+          _notifSwitch(l.t('set_notif_weekly'), s.notifWeekly, (v) => s.copyWith(notifWeekly: v)),
+          _notifSwitch(l.t('set_notif_target'), s.notifTarget, (v) => s.copyWith(notifTarget: v)),
+          _notifSwitch(l.t('set_notif_challenge'), s.notifChallenge, (v) => s.copyWith(notifChallenge: v)),
           h(l.t('set_data')),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(foregroundColor: Brand.red),

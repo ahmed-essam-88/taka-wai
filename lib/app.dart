@@ -19,6 +19,27 @@ class _TakaWaiAppState extends ConsumerState<TakaWaiApp> {
   late bool _showSplash = !widget.skipSplash;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(notificationServiceProvider).sync(ref.read(settingsProvider));
+    });
+  }
+
+  Future<void> _maybeTargetAlert() async {
+    final s = ref.read(settingsProvider);
+    final a = ref.read(analysisProvider);
+    if (!s.notifTarget || s.demoMode || !a.overTarget) return;
+    final box = ref.read(storeProvider).settings;
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    if (box.get('lastTargetAlert') == today) return;
+    await box.put('lastTargetAlert', today);
+    await ref
+        .read(notificationServiceProvider)
+        .showTargetAlert(s, (a.targetUsedRatio ?? 1) * 100);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final s = ref.watch(settingsProvider);
     // Save today's estimate snapshot whenever the real data changes.
@@ -27,6 +48,19 @@ class _TakaWaiAppState extends ConsumerState<TakaWaiApp> {
         ref.read(recordsProvider.notifier).snapshot(next);
       }
     });
+    ref.listen<AppSettings>(settingsProvider, (prev, next) {
+      if (prev == null) return;
+      if (prev.notifDaily != next.notifDaily ||
+          prev.notifWeekly != next.notifWeekly ||
+          prev.notifChallenge != next.notifChallenge ||
+          prev.notifHour != next.notifHour ||
+          prev.notifMinute != next.notifMinute ||
+          prev.lang != next.lang) {
+        ref.read(notificationServiceProvider).sync(next);
+      }
+      if (!prev.notifTarget && next.notifTarget) _maybeTargetAlert();
+    });
+    ref.listen(analysisProvider, (_, __) => _maybeTargetAlert());
     return MaterialApp(
       title: 'TAKA WAI',
       debugShowCheckedModeBanner: false,

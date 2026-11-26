@@ -6,10 +6,15 @@ import '../../features/energy_calculator/domain/energy_summary.dart';
 import '../../features/reports/domain/energy_record.dart';
 import '../../features/settings/domain/settings.dart';
 import '../../features/smart_analysis/domain/analysis_engine.dart';
+import '../../features/notifications/notification_service.dart';
 import 'store.dart';
 
 /// Overridden in main() (and in tests) with an opened [Store].
 final storeProvider = Provider<Store>((ref) => throw UnimplementedError());
+
+/// No-op by default (tests, desktop); main() overrides with the real one.
+final notificationServiceProvider =
+    Provider<NotificationService>((ref) => const NoopNotificationService());
 
 // ---------- Settings ----------
 class SettingsNotifier extends Notifier<AppSettings> {
