@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.takawai.taka_wai"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
