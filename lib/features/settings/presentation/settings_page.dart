@@ -257,6 +257,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           h(l.t('set_about')),
           Text(l.t('set_about_body'), style: const TextStyle(height: 1.6)),
           const SizedBox(height: 8),
+          Text('Developer · المطوّر: احمد عصام محمد توفيق حسن', style: const TextStyle(height: 1.6)),
+          const SizedBox(height: 8),
           Text('${l.t('set_version')}: $appVersion', style: const TextStyle(color: Colors.grey)),
         ]),
       ),
